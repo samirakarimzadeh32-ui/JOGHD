@@ -1,0 +1,2198 @@
+```html
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <!-- Viewport & mobile optimization so layout never overflows horizontally or breaks on Android WebViews -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>جغد (JOGHD) — هر روز باهوش‌تر</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --forest: #123D32;
+      --emerald: #20A66A;
+      --emerald-dark: #157D4E;
+      --mint: #B9F5C9;
+      --cream: #FFF5DF;
+      --cream-card: #FFFDF8;
+      --orange: #FFAA45;
+      --orange-dark: #D9841E;
+      --dark-text: #243746;
+      --muted-text: #5D707F;
+      --error-red: #E05252;
+      --white: #FFFFFF;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      background-color: #E5ECE7;
+      color: var(--dark-text);
+      font-family: 'Vazirmatn', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .ltr-block {
+      direction: ltr;
+      text-align: left;
+      unicode-bidi: isolate;
+    }
+
+    @keyframes owlFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.94); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .owl-float {
+      animation: owlFloat 2.4s ease-in-out infinite;
+    }
+
+    .pop-in {
+      animation: popIn 0.22s ease-out forwards;
+    }
+
+    .joghd-btn-3d {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+    }
+
+    .joghd-btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(18, 61, 50, 0.22);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Root mount container with immediate fallback visual -->
+  <div id="app" class="w-full min-h-screen flex justify-center">
+    <div class="w-full max-w-[430px] min-h-screen bg-[#FFF5DF] flex flex-col items-center justify-center p-6 text-center">
+      <div class="text-lg font-bold text-[#123D32]">در حال راه‌اندازی جغد (JOGHD)...</div>
+      <div class="text-xs text-[#5D707F] mt-1">هر روز باهوش‌تر</div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =========================================================================
+      // 1. SAFE STORAGE LAYER (localStorage with automatic in-memory fallback)
+      // =========================================================================
+      const STORAGE_KEY = "joghd_web_state_v1";
+      const HEART_RECOVERY_MS = 30 * 60 * 1000; // 1 heart every 30 minutes
+      const memoryFallback = {};
+
+      function safeReadStorage(key) {
+        try {
+          if (window && window.localStorage) {
+            const val = window.localStorage.getItem(key);
+            if (val !== null) return val;
+          }
+        } catch (e) {
+          // Restricted mobile WebView / sandboxed iframe fallback
+        }
+        return Object.prototype.hasOwnProperty.call(memoryFallback, key) ? memoryFallback[key] : null;
+      }
+
+      function safeWriteStorage(key, value) {
+        memoryFallback[key] = value;
+        try {
+          if (window && window.localStorage) {
+            window.localStorage.setItem(key, value);
+          }
+        } catch (e) {
+          // Keep in memoryFallback without crashing
+        }
+      }
+
+      function getLocalDateIso(offsetDays = 0) {
+        const now = new Date();
+        now.setDate(now.getDate() + offsetDays);
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      // =========================================================================
+      // 2. CURRICULUM CONTENT (CEFR A0 -> C1, 10 Exercise Types, Offline Ready)
+      // =========================================================================
+      const LEVELS_META = [
+        { code: "A0", titleFa: "شروع از صفر", descFa: "احوالپرسی، معرفی، اعداد، رنگ‌ها و عبارات پایه" },
+        { code: "A1", titleFa: "مبتدی", descFa: "زندگی روزمره، غذا، خرید، زمان و حال ساده" },
+        { code: "A2", titleFa: "مقدماتی", descFa: "سفر، گذشته ساده، کار و بیان تجربه‌ها" },
+        { code: "B1", titleFa: "متوسط", descFa: "حال کامل، جملات شرطی، نظرات و داستان‌گویی" },
+        { code: "B2", titleFa: "بالاتر از متوسط", descFa: "اصطلاحات رایج، افعال عبارتی و درک مطلب" },
+        { code: "C1", titleFa: "پیشرفته", descFa: "واژگان پیشرفته، گرامر ظریف و مکالمه طبیعی" },
+      ];
+
+      const CURRICULUM_UNITS = [
+        {
+          id: "u_a0_1",
+          level: "A0",
+          titleFa: "واحد ۱: سلام و احوالپرسی",
+          descFa: "شروع مکالمه مؤدبانه، تشکر و احوال‌پرسی روزانه",
+          lessons: [
+            {
+              id: "l_a0_u1_1",
+              unitId: "u_a0_1",
+              level: "A0",
+              titleFa: "سلام، خداحافظ و تشکر",
+              objectiveFa: "یادگیری سلام کردن، خداحافظی، تشکر و درخواست مؤدبانه",
+              durationMin: 4,
+              xpReward: 25,
+              isCheckpoint: false,
+              teachNoteFa:
+                "برای سلام کردن از Hello و برای تشکر از Thank you استفاده می‌کنیم. قرار دادن please در پایان درخواست، جمله را مودبانه می‌کند.",
+              vocab: [
+                { id: "w_hello", english: "Hello", persian: "سلام", phonetic: "هِلو", exampleEn: "Hello, my friend!", exampleFa: "سلام دوست من!" },
+                { id: "w_goodbye", english: "Goodbye", persian: "خداحافظ", phonetic: "گودبای", exampleEn: "Goodbye, see you!", exampleFa: "خداحافظ، می‌بینمت!" },
+                { id: "w_thanks", english: "Thank you", persian: "متشکرم", phonetic: "ثَنک یو", exampleEn: "Thank you very much.", exampleFa: "خیلی متشکرم." },
+                { id: "w_please", english: "Please", persian: "لطفاً", phonetic: "پلیز", exampleEn: "Tea, please.", exampleFa: "لطفاً چای." },
+              ],
+              exercises: [
+                {
+                  id: "ex1",
+                  type: "multiple_choice",
+                  instructionFa: "معنی کلمه انگلیسی زیر چیست؟",
+                  promptText: "Hello",
+                  audioText: "Hello",
+                  options: ["خداحافظ", "سلام", "لطفاً", "متشکرم"],
+                  correctAnswer: "سلام",
+                  explanationFa: "کلمه Hello رایج‌ترین روش سلام کردن در زبان انگلیسی است.",
+                },
+                {
+                  id: "ex2",
+                  type: "listening",
+                  instructionFa: "به صوت گوش دهید و کلمه صحیح را انتخاب کنید",
+                  promptText: "پخش صوت واژه",
+                  audioText: "Thank you",
+                  options: ["Goodbye", "Please", "Thank you", "Hello"],
+                  correctAnswer: "Thank you",
+                  explanationFa: "عبارت Thank you به معنی «متشکرم» پخش شد.",
+                },
+                {
+                  id: "ex3",
+                  type: "picture_vocab",
+                  instructionFa: "کدام کلمه انگلیسی با تصویر زیر مطابقت دارد؟",
+                  promptText: "خداحافظی دوستانه",
+                  emoji: "👋",
+                  options: ["Goodbye", "Please", "Apple", "Book"],
+                  correctAnswer: "Goodbye",
+                  explanationFa: "Goodbye برای خداحافظی استفاده می‌شود.",
+                },
+                {
+                  id: "ex4",
+                  type: "matching",
+                  instructionFa: "ابتدا کلمه انگلیسی و سپس معنی فارسی آن را انتخاب کنید",
+                  promptText: "تطبیق واژگان پایه",
+                  pairs: [
+                    { en: "Hello", fa: "سلام" },
+                    { en: "Goodbye", fa: "خداحافظ" },
+                    { en: "Thank you", fa: "متشکرم" },
+                    { en: "Please", fa: "لطفاً" },
+                  ],
+                  explanationFa: "عالی! هر چهار واژه را به درستی به هم متصل کردید.",
+                },
+                {
+                  id: "ex5",
+                  type: "translation_build",
+                  instructionFa: "ترجمه انگلیسی جمله «سلام، متشکرم.» را بسازید",
+                  promptText: "سلام، متشکرم.",
+                  chips: ["Hello,", "thank", "you.", "Goodbye"],
+                  correctSentence: "Hello, thank you.",
+                  explanationFa: "ترکیب Hello به معنی سلام و thank you به معنی متشکرم است.",
+                },
+                {
+                  id: "ex6",
+                  type: "conversation",
+                  instructionFa: "مکالمه کوتاه زیر را کامل کنید",
+                  promptText: "A: Hello! Here is your tea.\nB: _____",
+                  options: ["Thank you!", "Goodbye!", "My name", "Blue"],
+                  correctAnswer: "Thank you!",
+                  explanationFa: "در پاسخ به تعارف یا تحویل چیزی، «Thank you!» بهترین گزینه است.",
+                },
+                {
+                  id: "ex7",
+                  type: "pronunciation",
+                  instructionFa: "عبارت زیر را با صدای بلند بخوانید",
+                  promptText: "Hello, thank you",
+                  audioText: "Hello, thank you",
+                  targetPhrase: "hello thank you",
+                  explanationFa: "تلفظ منظم عبارات کوتاه، اعتمادبه‌نفس شما را در مکالمه بالا می‌برد.",
+                },
+                {
+                  id: "ex8",
+                  type: "fill_blank",
+                  instructionFa: "جای خالی را با کلمه مودبانه کامل کنید",
+                  promptText: "Water, _____.",
+                  options: ["please", "hello", "goodbye", "student"],
+                  correctAnswer: "please",
+                  explanationFa: "افزودن please در پایان درخواست، آن را مؤدبانه می‌کند.",
+                },
+              ],
+            },
+            {
+              id: "l_a0_u1_2",
+              unitId: "u_a0_1",
+              level: "A0",
+              titleFa: "صبح بخیر و حال‌پرسی",
+              objectiveFa: "احوال‌پرسی در صبح و بیان حالت خود با I am",
+              durationMin: 5,
+              xpReward: 30,
+              isCheckpoint: false,
+              teachNoteFa:
+                "در انگلیسی برای گفتن «من خوبم» از «I am fine» استفاده می‌کنیم. ضمیر I همیشه با فعل am می‌آید.",
+              vocab: [
+                { id: "w_morning", english: "Good morning", persian: "صبح بخیر", phonetic: "گود مورنینگ", exampleEn: "Good morning, Sara!", exampleFa: "صبح بخیر سارا!" },
+                { id: "w_how_are_you", english: "How are you?", persian: "حالت چطور است؟", phonetic: "هاو آر یو", exampleEn: "Hello, how are you?", exampleFa: "سلام، حالت چطور است؟" },
+                { id: "w_fine", english: "I am fine", persian: "من خوبم", phonetic: "آی اَم فاین", exampleEn: "I am fine, thank you.", exampleFa: "من خوبم، متشکرم." },
+              ],
+              exercises: [
+                {
+                  id: "ex2_1",
+                  type: "multiple_choice",
+                  instructionFa: "برای گفتن «صبح بخیر» کدام عبارت را به کار می‌بریم؟",
+                  promptText: "صبح بخیر",
+                  audioText: "Good morning",
+                  options: ["Goodbye", "Good morning", "Thank you", "Please"],
+                  correctAnswer: "Good morning",
+                  explanationFa: "Morning یعنی صبح و Good morning یعنی صبح بخیر.",
+                },
+                {
+                  id: "ex2_2",
+                  type: "grammar",
+                  instructionFa: "نکته گرامر: ضمیر I در زمان حال ساده با فعل am همراه می‌شود.",
+                  promptText: "I ___ fine today.",
+                  options: ["am", "is", "are", "be"],
+                  correctAnswer: "am",
+                  explanationFa: "ساختار صحیح: I am fine today.",
+                },
+                {
+                  id: "ex2_3",
+                  type: "sentence_order",
+                  instructionFa: "کلمات به‌هم‌ریخته را مرتب کنید تا جمله ساخته شود",
+                  promptText: "fine. / am / I",
+                  chips: ["fine.", "am", "I", "hello"],
+                  correctSentence: "I am fine.",
+                  explanationFa: "ترتیب درست: فاعل (I) + فعل (am) + صفت (fine).",
+                },
+                {
+                  id: "ex2_4",
+                  type: "listening",
+                  instructionFa: "به جمله گوش دهید و معادل فارسی را انتخاب کنید",
+                  promptText: "پخش صوت جمله",
+                  audioText: "How are you?",
+                  options: ["اسمت چیست؟", "حالت چطور است؟", "کجا هستی؟", "متشکرم"],
+                  correctAnswer: "حالت چطور است؟",
+                  explanationFa: "جمله How are you? برای پرسیدن حال مخاطب به کار می‌رود.",
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: "u_a0_2",
+          level: "A0",
+          titleFa: "واحد ۲: معرفی خود و آزمون مسیر",
+          descFa: "گفتن نام، نقش دانش‌آموزی و آزمون ارزیابی مرحله",
+          lessons: [
+            {
+              id: "l_a0_u2_1",
+              unitId: "u_a0_2",
+              level: "A0",
+              titleFa: "اسم من ... است",
+              objectiveFa: "معرفی نام خود و استفاده از حرف تعریف a پیش از اسم مفرد",
+              durationMin: 5,
+              xpReward: 30,
+              isCheckpoint: false,
+              teachNoteFa:
+                "قبل از نقش‌های مفرد قابل شمارش مثل student یا teacher از حرف تعریف «a» استفاده می‌کنیم: I am a student.",
+              vocab: [
+                { id: "w_name", english: "Name", persian: "نام / اسم", phonetic: "نِیم", exampleEn: "My name is Joghd.", exampleFa: "اسم من جغد است." },
+                { id: "w_student", english: "Student", persian: "دانش‌آموز / دانشجو", phonetic: "استیودِنت", exampleEn: "I am a student.", exampleFa: "من یک دانش‌آموز هستم." },
+                { id: "w_teacher", english: "Teacher", persian: "معلم", phonetic: "تیچِر", exampleEn: "She is a teacher.", exampleFa: "او یک معلم است." },
+              ],
+              exercises: [
+                {
+                  id: "ex3_1",
+                  type: "fill_blank",
+                  instructionFa: "جای خالی را با کلمه مناسب پر کنید",
+                  promptText: "I ___ a student.",
+                  options: ["am", "is", "are", "be"],
+                  correctAnswer: "am",
+                  explanationFa: "برای ضمیر I از am استفاده می‌کنیم.",
+                },
+                {
+                  id: "ex3_2",
+                  type: "translation_build",
+                  instructionFa: "ترجمه «من یک دانش‌آموز هستم.» را بسازید",
+                  promptText: "من یک دانش‌آموز هستم.",
+                  chips: ["a", "I", "student.", "am", "teacher."],
+                  correctSentence: "I am a student.",
+                  explanationFa: "ترجمه دقیق: I am a student.",
+                },
+                {
+                  id: "ex3_3",
+                  type: "multiple_choice",
+                  instructionFa: "معنی کلمه Teacher چیست؟",
+                  promptText: "Teacher",
+                  audioText: "Teacher",
+                  options: ["پزشک", "دانش‌آموز", "معلم", "دوست"],
+                  correctAnswer: "معلم",
+                  explanationFa: "Teacher به معنی معلم یا آموزگار است.",
+                },
+              ],
+            },
+            {
+              id: "l_a0_u2_cp",
+              unitId: "u_a0_2",
+              level: "A0",
+              titleFa: "آزمون ارزیابی (Checkpoint ۱)",
+              objectiveFa: "تثبیت احوالپرسی و معرفی خود برای باز کردن مراحل بعدی",
+              durationMin: 6,
+              xpReward: 45,
+              isCheckpoint: true,
+              teachNoteFa:
+                "با تکمیل این آزمون ارزیابی، وارد سطح بعدی مسیر یادگیری خواهید شد.",
+              vocab: [],
+              exercises: [
+                {
+                  id: "cp1",
+                  type: "multiple_choice",
+                  instructionFa: "کدام گزینه به معنی «متشکرم» است؟",
+                  promptText: "متشکرم",
+                  options: ["Thank you", "Goodbye", "Student", "Good morning"],
+                  correctAnswer: "Thank you",
+                  explanationFa: "Thank you به معنی متشکرم است.",
+                },
+                {
+                  id: "cp2",
+                  type: "fill_blank",
+                  instructionFa: "گزینه درست را انتخاب کنید",
+                  promptText: "My ___ is Ali.",
+                  options: ["name", "fine", "hello", "please"],
+                  correctAnswer: "name",
+                  explanationFa: "My name is Ali یعنی «نام من علی است».",
+                },
+                {
+                  id: "cp3",
+                  type: "matching",
+                  instructionFa: "کلمات و معانی را به هم وصل کنید",
+                  promptText: "مرور آزمون",
+                  pairs: [
+                    { en: "Student", fa: "دانش‌آموز" },
+                    { en: "Teacher", fa: "معلم" },
+                    { en: "Good morning", fa: "صبح بخیر" },
+                  ],
+                  explanationFa: "آفرین! آزمون ارزیابی با موفقیت پشت سر گذاشته شد.",
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: "u_a1_1",
+          level: "A1",
+          titleFa: "Unit 1: Daily Life & Food",
+          descFa: "خوراکی‌ها، نوشیدنی‌ها و جملات ساده حال ساده",
+          lessons: [
+            {
+              id: "l_a1_u1_1",
+              unitId: "u_a1_1",
+              level: "A1",
+              titleFa: "خوراکی‌ها و نوشیدنی‌ها",
+              objectiveFa: "یادگیری نام خوراکی‌های روزمره و ساخت جملات ساده",
+              durationMin: 5,
+              xpReward: 35,
+              isCheckpoint: false,
+              teachNoteFa:
+                "در جملات حال ساده با ضمیر I به فعل اصلی s اضافه نمی‌کنیم: I eat apples و I drink water.",
+              vocab: [
+                { id: "w_apple", english: "Apple", persian: "سیب", phonetic: "اَپِل", exampleEn: "I eat a fresh apple.", exampleFa: "من یک سیب تازه می‌خورم." },
+                { id: "w_water", english: "Water", persian: "آب", phonetic: "واتِر", exampleEn: "I drink water every day.", exampleFa: "من هر روز آب می‌نوشم." },
+                { id: "w_bread", english: "Bread", persian: "نان", phonetic: "برِد", exampleEn: "We eat bread.", exampleFa: "ما نان می‌خوریم." },
+              ],
+              exercises: [
+                {
+                  id: "a1_1",
+                  type: "multiple_choice",
+                  instructionFa: "معنی کلمه Apple چیست؟",
+                  promptText: "Apple",
+                  audioText: "Apple",
+                  options: ["پرتقال", "سیب", "موز", "انگور"],
+                  correctAnswer: "سیب",
+                  explanationFa: "Apple به معنی «سیب» است.",
+                },
+                {
+                  id: "a1_2",
+                  type: "listening",
+                  instructionFa: "به جمله گوش دهید و ترجمه صحیح را انتخاب کنید",
+                  promptText: "پخش صوت جمله",
+                  audioText: "I drink water every day.",
+                  options: ["من هر روز آب می‌نوشم.", "من یک کتاب می‌خرم.", "او معلم است.", "ما در خانه هستیم."],
+                  correctAnswer: "من هر روز آب می‌نوشم.",
+                  explanationFa: "Drink به معنی نوشیدن و water به معنی آب است.",
+                },
+                {
+                  id: "a1_3",
+                  type: "sentence_build",
+                  instructionFa: "جمله «من یک سیب تازه می‌خورم.» را بسازید",
+                  promptText: "من یک سیب تازه می‌خورم.",
+                  chips: ["eat", "I", "a", "fresh", "apple."],
+                  correctSentence: "I eat a fresh apple.",
+                  explanationFa: "صفت fresh قبل از اسم apple می‌آید.",
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: "u_a2_1",
+          level: "A2",
+          titleFa: "Unit 1: Travel & Past Simple",
+          descFa: "سفر، بلیط و بیان اتفاقات در زمان گذشته ساده",
+          lessons: [
+            {
+              id: "l_a2_u1_1",
+              unitId: "u_a2_1",
+              level: "A2",
+              titleFa: "سفر و گذشته ساده",
+              objectiveFa: "استفاده از شکل گذشته فعل‌ها در مکالمات سفر",
+              durationMin: 6,
+              xpReward: 40,
+              isCheckpoint: false,
+              teachNoteFa:
+                "برای بیان عمل تمام‌شده در گذشته، فعل buy به شکل bought تغییر می‌کند.",
+              vocab: [
+                { id: "w_ticket", english: "Ticket", persian: "بلیط", phonetic: "تیکِت", exampleEn: "I bought a train ticket.", exampleFa: "من یک بلیط قطار خریدم." },
+                { id: "w_journey", english: "Journey", persian: "سفر", phonetic: "جُرنی", exampleEn: "We had a safe journey.", exampleFa: "ما سفر امنی داشتیم." },
+              ],
+              exercises: [
+                {
+                  id: "a2_1",
+                  type: "multiple_choice",
+                  instructionFa: "معنی کلمه Ticket چیست؟",
+                  promptText: "Ticket",
+                  audioText: "Ticket",
+                  options: ["بلیط", "چمدان", "ایستگاه", "مسافر"],
+                  correctAnswer: "بلیط",
+                  explanationFa: "Ticket به معنی بلیط است.",
+                },
+                {
+                  id: "a2_2",
+                  type: "fill_blank",
+                  instructionFa: "شکل گذشته فعل buy را انتخاب کنید",
+                  promptText: "I ___ a ticket yesterday.",
+                  options: ["bought", "buy", "buys", "buying"],
+                  correctAnswer: "bought",
+                  explanationFa: "گذشته فعل buy، bought است.",
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: "u_b1_1",
+          level: "B1",
+          titleFa: "Unit 1: Opinions & Experiences",
+          descFa: "بیان نظر و تجربیات در مکالمات طولانی‌تر",
+          lessons: [
+            {
+              id: "l_b1_u1_1",
+              unitId: "u_b1_1",
+              level: "B1",
+              titleFa: "بیان نظر شخصی",
+              objectiveFa: "استفاده از عبارت In my opinion برای بیان دیدگاه",
+              durationMin: 6,
+              xpReward: 45,
+              isCheckpoint: false,
+              teachNoteFa:
+                "عبارت «In my opinion» یعنی «به نظر من» و در گفتگوهای روزمره و تحلیلی بسیار کاربردی است.",
+              vocab: [
+                { id: "w_opinion", english: "Opinion", persian: "نظر / دیدگاه", phonetic: "اُپینیِن", exampleEn: "In my opinion, reading helps.", exampleFa: "به نظر من، مطالعه کمک می‌کند." },
+                { id: "w_experience", english: "Experience", persian: "تجربه", phonetic: "اِکسپیریِنس", exampleEn: "Great learning experience.", exampleFa: "تجربه یادگیری عالی." },
+              ],
+              exercises: [
+                {
+                  id: "b1_1",
+                  type: "conversation",
+                  instructionFa: "عبارت مناسب برای بیان نظر را انتخاب کنید",
+                  promptText: "_____, daily review builds memory.",
+                  options: ["In my opinion", "Good night", "Two apples", "Turn left"],
+                  correctAnswer: "In my opinion",
+                  explanationFa: "In my opinion یعنی «به نظر من».",
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: "u_b2_1",
+          level: "B2",
+          titleFa: "Unit 1: Phrasal Verbs & Idioms",
+          descFa: "افعال عبارتی و اصطلاحات طبیعی انگلیسی",
+          lessons: [
+            {
+              id: "l_b2_u1_1",
+              unitId: "u_b2_1",
+              level: "B2",
+              titleFa: "حل مسئله با figure out",
+              objectiveFa: "یادگیری کاربرد figure out در مکالمه طبیعی",
+              durationMin: 6,
+              xpReward: 50,
+              isCheckpoint: false,
+              teachNoteFa:
+                "عبارت «figure out» یعنی «سر در آوردن از موضوعی یا پیدا کردن راه‌حل».",
+              vocab: [
+                { id: "w_figure_out", english: "Figure out", persian: "متوجه شدن / حل کردن", phonetic: "فیگِر آوت", exampleEn: "We will figure it out.", exampleFa: "راه‌حلش را پیدا می‌کنیم." },
+              ],
+              exercises: [
+                {
+                  id: "b2_1",
+                  type: "multiple_choice",
+                  instructionFa: "فعل عبارتی «figure out» در این جمله به چه معناست؟",
+                  promptText: "Can you figure out this riddle?",
+                  options: ["حل کردن / فهمیدن", "فراموش کردن", "نوشتن", "خرید کردن"],
+                  correctAnswer: "حل کردن / فهمیدن",
+                  explanationFa: "Figure out به معنی کشف راه‌حل یا فهمیدن موضوع است.",
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: "u_c1_1",
+          level: "C1",
+          titleFa: "Unit 1: Nuanced & Eloquent English",
+          descFa: "واژگان ظریف و رسا در سطح پیشرفته",
+          lessons: [
+            {
+              id: "l_c1_u1_1",
+              unitId: "u_c1_1",
+              level: "C1",
+              titleFa: "بیان شیوا و رسا",
+              objectiveFa: "به‌کارگیری واژه پیشرفته eloquent در جمله",
+              durationMin: 7,
+              xpReward: 55,
+              isCheckpoint: false,
+              teachNoteFa:
+                "صفت «eloquent» برای توصیف سخن یا بیانی شیوا، روان و متقاعدکننده به کار می‌رود.",
+              vocab: [
+                { id: "w_eloquent", english: "Eloquent", persian: "شیوا و رسا", phonetic: "اِلوکوئِنت", exampleEn: "She gave an eloquent speech.", exampleFa: "او سخنرانی شیوایی ارائه داد." },
+              ],
+              exercises: [
+                {
+                  id: "c1_1",
+                  type: "multiple_choice",
+                  instructionFa: "معنی دقیق کلمه «eloquent» چیست؟",
+                  promptText: "Eloquent",
+                  audioText: "Eloquent",
+                  options: ["شیوا و رسا", "سنگین و کند", "ناآشنا", "موقت"],
+                  correctAnswer: "شیوا و رسا",
+                  explanationFa: "Eloquent به معنی شیوا، فصیح و رسا است.",
+                },
+              ],
+            },
+          ],
+        },
+      ];
+
+      const ALL_LESSONS = CURRICULUM_UNITS.flatMap((u) => u.lessons);
+
+      const DEFAULT_ACHIEVEMENTS = [
+        { id: "ach_first_lesson", titleFa: "اولین درس", descFa: "اولین درس را کامل کنید", target: 1, current: 0, unlocked: false },
+        { id: "ach_100_xp", titleFa: "۱۰۰ امتیاز", descFa: "به ۱۰۰ امتیاز XP برسید", target: 100, current: 0, unlocked: false },
+        { id: "ach_3_streak", titleFa: "سه روز یادگیری", descFa: "۳ روز متوالی تمرین کنید", target: 3, current: 0, unlocked: false },
+        { id: "ach_7_streak", titleFa: "یک هفته استمرار", descFa: "۷ روز مطالعه بدون وقفه", target: 7, current: 0, unlocked: false },
+      ];
+
+      // =========================================================================
+      // 3. STATE MANAGEMENT & PERSISTENCE
+      // =========================================================================
+      function createFreshState() {
+        const lessonProgress = {};
+        ALL_LESSONS.forEach((lesson, index) => {
+          lessonProgress[lesson.id] = {
+            unlocked: index === 0,
+            completed: false,
+            bestAccuracy: 0,
+            xpClaimed: false,
+          };
+        });
+        return {
+          onboardingCompleted: false,
+          nickname: "زبان‌آموز",
+          selectedLevel: "A0",
+          dailyGoalMinutes: 10,
+          totalXp: 0,
+          currentStreak: 0,
+          bestStreak: 0,
+          lastStudyDate: "",
+          hearts: 5,
+          lastHeartLostAt: 0,
+          soundEnabled: true,
+          hapticsEnabled: true,
+          lessonProgress,
+          vocabMap: {},
+          achievements: DEFAULT_ACHIEVEMENTS.map((a) => ({ ...a })),
+          dailyHistory: {},
+        };
+      }
+
+      function loadState() {
+        const fresh = createFreshState();
+        const raw = safeReadStorage(STORAGE_KEY);
+        if (!raw) return fresh;
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") return fresh;
+
+          const mergedLessons = { ...fresh.lessonProgress };
+          if (parsed.lessonProgress && typeof parsed.lessonProgress === "object") {
+            Object.keys(parsed.lessonProgress).forEach((k) => {
+              if (mergedLessons[k]) {
+                mergedLessons[k] = { ...mergedLessons[k], ...parsed.lessonProgress[k] };
+              }
+            });
+          }
+          if (ALL_LESSONS[0]) {
+            mergedLessons[ALL_LESSONS[0].id].unlocked = true;
+          }
+
+          const state = {
+            ...fresh,
+            ...parsed,
+            nickname: typeof parsed.nickname === "string" && parsed.nickname.trim() ? parsed.nickname.trim() : "زبان‌آموز",
+            selectedLevel: LEVELS_META.some((l) => l.code === parsed.selectedLevel) ? parsed.selectedLevel : "A0",
+            dailyGoalMinutes: [5, 10, 15, 20].includes(Number(parsed.dailyGoalMinutes)) ? Number(parsed.dailyGoalMinutes) : 10,
+            totalXp: Math.max(0, Number(parsed.totalXp) || 0),
+            currentStreak: Math.max(0, Number(parsed.currentStreak) || 0),
+            bestStreak: Math.max(0, Number(parsed.bestStreak) || 0),
+            hearts: Math.min(5, Math.max(0, Number(parsed.hearts ?? 5))),
+            lastHeartLostAt: Number(parsed.lastHeartLostAt) || 0,
+            soundEnabled: parsed.soundEnabled !== false,
+            hapticsEnabled: parsed.hapticsEnabled !== false,
+            lessonProgress: mergedLessons,
+            vocabMap: parsed.vocabMap && typeof parsed.vocabMap === "object" ? parsed.vocabMap : {},
+            achievements: Array.isArray(parsed.achievements) && parsed.achievements.length > 0
+              ? parsed.achievements
+              : DEFAULT_ACHIEVEMENTS.map((a) => ({ ...a })),
+            dailyHistory: parsed.dailyHistory && typeof parsed.dailyHistory === "object" ? parsed.dailyHistory : {},
+          };
+
+          // Offline heart recovery check
+          if (state.hearts < 5 && state.lastHeartLostAt > 0) {
+            const elapsed = Date.now() - state.lastHeartLostAt;
+            const gained = Math.floor(elapsed / HEART_RECOVERY_MS);
+            if (gained > 0) {
+              state.hearts = Math.min(5, state.hearts + gained);
+              state.lastHeartLostAt = state.hearts >= 5 ? 0 : state.lastHeartLostAt + gained * HEART_RECOVERY_MS;
+            }
+          }
+
+          return state;
+        } catch (e) {
+          return fresh;
+        }
+      }
+
+      let appState = loadState();
+      let uiState = {
+        activeTab: "home", // home | path | review | league | profile
+        onboardingStep: 1,
+        selectedLevelDraft: appState.selectedLevel || "A0",
+        dailyGoalDraft: appState.dailyGoalMinutes || 10,
+        activeLessonId: null,
+        lessonPhase: "intro", // intro | playing | summary
+        exerciseIndex: 0,
+        selectedOption: null,
+        builtChips: [],
+        matchedEnglish: [],
+        selectedLeftMatch: null,
+        spokenText: "",
+        audioNotice: "",
+        answerChecked: false,
+        lastAnswerCorrect: false,
+        correctAnswersInLesson: 0,
+        reviewFilter: "all", // all | due | fav
+        showResetDialog: false,
+        toastMessage: "",
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        uiState.toastMessage = msg;
+        render();
+        if (toastTimer) window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => {
+          uiState.toastMessage = "";
+          render();
+        }, 2600);
+      }
+
+      function persistState() {
+        safeWriteStorage(STORAGE_KEY, JSON.stringify(appState));
+      }
+
+      function triggerHaptic() {
+        if (!appState.hapticsEnabled) return;
+        try {
+          if (navigator && typeof navigator.vibrate === "function") {
+            navigator.vibrate(70);
+          }
+        } catch (e) {
+          // Ignore if unsupported
+        }
+      }
+
+      function speakText(text, slow = false) {
+        if (!appState.soundEnabled || !text) return;
+        if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+          uiState.audioNotice = "پخش صوتی مرورگر در دسترس نیست؛ راهنمای تلفظ نمایش داده می‌شود.";
+          render();
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = "en-US";
+          utter.rate = slow ? 0.62 : 0.96;
+          utter.onerror = () => {
+            uiState.audioNotice = "امکان پخش صدا در این محیط وجود ندارد.";
+            render();
+          };
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          uiState.audioNotice = "امکان پخش صدا در این محیط وجود ندارد.";
+          render();
+        }
+      }
+
+      // =========================================================================
+      // 4. SVG MASCOT & INLINE ICONS
+      // =========================================================================
+      function renderOwlSvg(mood = "welcome", size = 112) {
+        const isHappy = mood === "happy" || mood === "celebrating";
+        const isSad = mood === "encouraging";
+        const isSleeping = mood === "sleeping";
+        const hasBook = mood === "book";
+
+        const bodyTop = isSleeping ? "#779189" : "#20A66A";
+        const bodyBottom = isSleeping ? "#556B64" : "#123D32";
+
+        return `
+          <div class="owl-float inline-flex items-center justify-center select-none" style="width:${size}px;height:${size}px;">
+            <svg viewBox="0 0 160 160" class="w-full h-full" aria-label="جغد">
+              <defs>
+                <linearGradient id="owlGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="${bodyTop}" />
+                  <stop offset="100%" stop-color="${bodyBottom}" />
+                </linearGradient>
+              </defs>
+              <ellipse cx="80" cy="146" rx="38" ry="7" fill="#243746" opacity="0.14" />
+              <polygon points="38,44 26,18 56,32" fill="${bodyBottom}" />
+              <polygon points="122,44 134,18 104,32" fill="${bodyBottom}" />
+              <ellipse cx="28" cy="${isHappy ? "82" : "92"}" rx="14" ry="26" transform="${isHappy ? "rotate(-22 28 82)" : "rotate(-8 28 92)"}" fill="${bodyBottom}" />
+              <ellipse cx="132" cy="${isHappy ? "82" : "92"}" rx="14" ry="26" transform="${isHappy ? "rotate(22 132 82)" : "rotate(8 132 92)"}" fill="${bodyBottom}" />
+              <rect x="34" y="28" width="92" height="110" rx="46" fill="url(#owlGrad)" />
+              <ellipse cx="80" cy="108" rx="31" ry="24" fill="#FFF5DF" />
+              <circle cx="60" cy="62" r="22" fill="#FFF5DF" />
+              <circle cx="100" cy="62" r="22" fill="#FFF5DF" />
+              ${
+                isSleeping
+                  ? `<path d="M48 63 Q60 70 72 63" stroke="#243746" stroke-width="4" fill="none" stroke-linecap="round" />
+                     <path d="M88 63 Q100 70 112 63" stroke="#243746" stroke-width="4" fill="none" stroke-linecap="round" />`
+                  : `<circle cx="60" cy="62" r="15" fill="#FFAA45" />
+                     <circle cx="100" cy="62" r="15" fill="#FFAA45" />
+                     <circle cx="60" cy="${isSad ? "65" : "62"}" r="8.5" fill="#243746" />
+                     <circle cx="100" cy="${isSad ? "65" : "62"}" r="8.5" fill="#243746" />
+                     <circle cx="56" cy="58" r="3.5" fill="#FFFFFF" />
+                     <circle cx="96" cy="58" r="3.5" fill="#FFFFFF" />`
+              }
+              <polygon points="72,72 88,72 80,86" fill="#FFAA45" stroke="#D9841E" stroke-width="2" stroke-linejoin="round" />
+              <rect x="54" y="134" width="16" height="8" rx="4" fill="#FFAA45" />
+              <rect x="90" y="134" width="16" height="8" rx="4" fill="#FFAA45" />
+              ${
+                hasBook
+                  ? `<rect x="46" y="92" width="68" height="34" rx="6" fill="#123D32" />
+                     <rect x="50" y="95" width="60" height="26" rx="4" fill="#FFFFFF" />
+                     <line x1="80" y1="95" x2="80" y2="121" stroke="#20A66A" stroke-width="2.5" />`
+                  : ""
+              }
+            </svg>
+          </div>
+        `;
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      // =========================================================================
+      // 5. ACTIONS & GAMEPLAY LOGIC
+      // =========================================================================
+      function completeOnboarding() {
+        const levelCode = uiState.selectedLevelDraft || "A0";
+        const mins = Number(uiState.dailyGoalDraft) || 10;
+        const startIdx = ALL_LESSONS.findIndex((l) => l.level === levelCode);
+        const nextLessons = { ...appState.lessonProgress };
+        if (ALL_LESSONS[0]) nextLessons[ALL_LESSONS[0].id].unlocked = true;
+        if (startIdx >= 0 && ALL_LESSONS[startIdx]) {
+          nextLessons[ALL_LESSONS[startIdx].id].unlocked = true;
+        }
+        appState = {
+          ...appState,
+          onboardingCompleted: true,
+          selectedLevel: levelCode,
+          dailyGoalMinutes: mins,
+          lessonProgress: nextLessons,
+        };
+        persistState();
+        uiState.activeTab = "home";
+        render();
+      }
+
+      function openLesson(lessonId) {
+        const lesson = ALL_LESSONS.find((l) => l.id === lessonId);
+        const prog = appState.lessonProgress[lessonId];
+        if (!lesson || !prog || !prog.unlocked) {
+          showToast("ابتدا درس‌های قبلی را کامل کنید تا این درس باز شود.");
+          return;
+        }
+        uiState.activeLessonId = lessonId;
+        uiState.lessonPhase = "intro";
+        uiState.exerciseIndex = 0;
+        resetExerciseDrafts();
+        render();
+      }
+
+      function resetExerciseDrafts() {
+        uiState.selectedOption = null;
+        uiState.builtChips = [];
+        uiState.matchedEnglish = [];
+        uiState.selectedLeftMatch = null;
+        uiState.spokenText = "";
+        uiState.audioNotice = "";
+        uiState.answerChecked = false;
+        uiState.lastAnswerCorrect = false;
+      }
+
+      function consumeHeart() {
+        triggerHaptic();
+        const nextHearts = Math.max(0, appState.hearts - 1);
+        appState = {
+          ...appState,
+          hearts: nextHearts,
+          lastHeartLostAt: appState.lastHeartLostAt || Date.now(),
+        };
+        persistState();
+      }
+
+      function refillHeartsByPractice() {
+        appState = {
+          ...appState,
+          hearts: 5,
+          lastHeartLostAt: 0,
+        };
+        persistState();
+        showToast("۵ قلب شما بازیابی شد!");
+        render();
+      }
+
+      function finishLesson(lesson, accuracy, correctCount) {
+        const prevProg = appState.lessonProgress[lesson.id] || {
+          unlocked: true,
+          completed: false,
+          bestAccuracy: 0,
+          xpClaimed: false,
+        };
+
+        // Prevent duplicate XP farming when re-completing a lesson
+        const earnedXp = prevProg.xpClaimed ? 5 : lesson.xpReward;
+        const nextTotalXp = appState.totalXp + earnedXp;
+
+        const nextLessons = {
+          ...appState.lessonProgress,
+          [lesson.id]: {
+            ...prevProg,
+            unlocked: true,
+            completed: true,
+            bestAccuracy: Math.max(prevProg.bestAccuracy || 0, accuracy),
+            xpClaimed: true,
+          },
+        };
+
+        const idx = ALL_LESSONS.findIndex((item) => item.id === lesson.id);
+        if (idx >= 0 && idx + 1 < ALL_LESSONS.length) {
+          const nextL = ALL_LESSONS[idx + 1];
+          nextLessons[nextL.id] = {
+            ...(nextLessons[nextL.id] || { completed: false, bestAccuracy: 0, xpClaimed: false }),
+            unlocked: true,
+          };
+        }
+
+        const nextVocab = { ...appState.vocabMap };
+        const now = Date.now();
+        (lesson.vocab || []).forEach((w) => {
+          const existing = nextVocab[w.id];
+          nextVocab[w.id] = {
+            ...w,
+            mastery: Math.min(5, (existing?.mastery || 0) + 1),
+            wrongCount: existing?.wrongCount || 0,
+            favorite: Boolean(existing?.favorite),
+            nextReviewAt: now + 12 * 3600 * 1000,
+          };
+        });
+
+        const todayIso = getLocalDateIso(0);
+        const yesterdayIso = getLocalDateIso(-1);
+        let nextStreak = appState.currentStreak;
+        if (appState.lastStudyDate === todayIso) {
+          nextStreak = Math.max(1, appState.currentStreak);
+        } else if (appState.lastStudyDate === yesterdayIso) {
+          nextStreak = appState.currentStreak + 1;
+        } else {
+          nextStreak = 1;
+        }
+        const nextBestStreak = Math.max(appState.bestStreak, nextStreak);
+
+        const prevDay = appState.dailyHistory[todayIso] || { xp: 0, lessons: 0, correct: 0, minutes: 0 };
+        const nextHistory = {
+          ...appState.dailyHistory,
+          [todayIso]: {
+            xp: prevDay.xp + earnedXp,
+            lessons: prevDay.lessons + (prevProg.completed ? 0 : 1),
+            correct: prevDay.correct + correctCount,
+            minutes: prevDay.minutes + lesson.durationMin,
+          },
+        };
+
+        const completedTotal = Object.values(nextLessons).filter((p) => p.completed).length;
+        const nextAchievements = appState.achievements.map((ach) => {
+          let cur = ach.current;
+          if (ach.id === "ach_first_lesson") cur = completedTotal;
+          if (ach.id === "ach_100_xp") cur = nextTotalXp;
+          if (ach.id === "ach_3_streak") cur = nextBestStreak;
+          if (ach.id === "ach_7_streak") cur = nextBestStreak;
+          return {
+            ...ach,
+            current: Math.min(ach.target, cur),
+            unlocked: cur >= ach.target,
+          };
+        });
+
+        appState = {
+          ...appState,
+          totalXp: nextTotalXp,
+          currentStreak: nextStreak,
+          bestStreak: nextBestStreak,
+          lastStudyDate: todayIso,
+          lessonProgress: nextLessons,
+          vocabMap: nextVocab,
+          dailyHistory: nextHistory,
+          achievements: nextAchievements,
+        };
+        persistState();
+
+        uiState.activeLessonId = null;
+        uiState.lessonPhase = "intro";
+        uiState.activeTab = "path";
+        showToast(`درس ثبت شد! +${earnedXp} XP`);
+        render();
+      }
+
+      // =========================================================================
+      // 6. VIEW RENDERERS
+      // =========================================================================
+      function renderTopStatusBar() {
+        return `
+          <header class="bg-[#123D32] text-white px-4 py-3 flex items-center justify-between sticky top-0 z-20 shadow-sm">
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-base">جغد • JOGHD</span>
+              <span class="text-[11px] bg-[#20A66A]/25 text-[#B9F5C9] px-2 py-0.5 rounded-full">هر روز باهوش‌تر</span>
+            </div>
+            <div class="flex items-center gap-1.5 text-xs font-bold">
+              <span class="bg-white/10 px-2.5 py-1 rounded-full">🔥 ${appState.currentStreak} روز</span>
+              <span class="bg-white/10 px-2.5 py-1 rounded-full">⚡ ${appState.totalXp} XP</span>
+              <span class="bg-white/10 px-2.5 py-1 rounded-full">❤️ ${appState.hearts}/5</span>
+            </div>
+          </header>
+        `;
+      }
+
+      function renderBottomNav() {
+        const tabs = [
+          { id: "home", label: "خانه", icon: "🏠" },
+          { id: "path", label: "مسیر یادگیری", icon: "🗺️" },
+          { id: "review", label: "مرور", icon: "📚" },
+          { id: "league", label: "لیگ", icon: "🏆" },
+          { id: "profile", label: "پروفایل", icon: "👤" },
+        ];
+        return `
+          <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white border-t border-[#E6E0D2] px-1.5 py-1.5 flex items-center justify-around z-20">
+            ${tabs
+              .map((t) => {
+                const active = uiState.activeTab === t.id;
+                return `
+                  <button
+                    type="button"
+                    data-action="switch-tab"
+                    data-tab="${t.id}"
+                    class="flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-2xl transition ${
+                      active ? "bg-[#B9F5C9]/65 text-[#123D32] font-bold" : "text-[#5D707F]"
+                    }"
+                  >
+                    <span class="text-base leading-none">${t.icon}</span>
+                    <span class="text-[11px]">${t.label}</span>
+                  </button>
+                `;
+              })
+              .join("")}
+          </nav>
+        `;
+      }
+
+      function renderOnboarding() {
+        const step = uiState.onboardingStep;
+        const pct = Math.round((step / 6) * 100);
+
+        const levelChoices = [
+          { code: "A0", label: "کاملاً مبتدی", desc: "از صفر و عبارات پایه شروع می‌کنم" },
+          { code: "A1", label: "کمی انگلیسی بلدم", desc: "کلمات ساده و مکالمات روزمره را می‌شناسم" },
+          { code: "B1", label: "سطح متوسط", desc: "می‌توانم جملات کامل و دیدگاهم را بیان کنم" },
+          { code: "C1", label: "پیشرفته", desc: "به دنبال واژگان دقیق و بیان روان هستم" },
+        ];
+
+        const goalChoices = [
+          { mins: 5, label: "۵ دقیقه", tag: "آرام و پیوسته" },
+          { mins: 10, label: "۱۰ دقیقه", tag: "پیشنهاد جغد" },
+          { mins: 15, label: "۱۵ دقیقه", tag: "پیشرفت سریع" },
+          { mins: 20, label: "۲۰ دقیقه", tag: "تمرکز جدی" },
+        ];
+
+        let bodyHtml = "";
+        if (step === 1) {
+          bodyHtml = `
+            <div class="bg-[#123D32] text-[#B9F5C9] text-xs font-bold px-3.5 py-1 rounded-full mb-3">JOGHD • هر روز باهوش‌تر</div>
+            ${renderOwlSvg("welcome", 146)}
+            <h1 class="text-2xl font-extrabold text-[#123D32] mt-4">سلام! به دنیای جغد خوش اومدی!</h1>
+            <p class="text-[15px] text-[#5D707F] mt-2 max-w-xs leading-relaxed">اینجا قراره انگلیسی رو قدم به قدم یاد بگیری.</p>
+          `;
+        } else if (step === 2) {
+          bodyHtml = `
+            ${renderOwlSvg("book", 146)}
+            <h2 class="text-2xl font-extrabold text-[#123D32] mt-4">یادگیری بدون خستگی</h2>
+            <p class="text-[15px] text-[#5D707F] mt-2 max-w-xs leading-relaxed">با بازی، تمرین، شنیدن و صحبت کردن انگلیسی یاد بگیر.</p>
+          `;
+        } else if (step === 3) {
+          bodyHtml = `
+            ${renderOwlSvg("happy", 146)}
+            <h2 class="text-2xl font-extrabold text-[#123D32] mt-4">هر روز فقط چند دقیقه!</h2>
+            <p class="text-[15px] text-[#5D707F] mt-2 max-w-xs leading-relaxed">درس‌ها رو کامل کن، امتیاز بگیر و به مراحل بالاتر برو.</p>
+          `;
+        } else if (step === 4) {
+          bodyHtml = `
+            <div class="w-full max-w-sm text-right">
+              <h2 class="text-xl font-extrabold text-[#123D32] text-center mb-1">سطح فعلی انگلیسی‌ات چقدره؟</h2>
+              <p class="text-xs text-[#5D707F] text-center mb-4">می‌توانی بعداً هم مسیر یادگیری را تغییر دهی.</p>
+              <div class="space-y-2.5">
+                ${levelChoices
+                  .map((item) => {
+                    const active = uiState.selectedLevelDraft === item.code;
+                    return `
+                      <button
+                        type="button"
+                        data-action="pick-level"
+                        data-level="${item.code}"
+                        class="w-full text-right p-3.5 rounded-2xl border-2 transition ${
+                          active ? "bg-[#B9F5C9]/45 border-[#20A66A]" : "bg-white border-[#E2E8EC]"
+                        }"
+                      >
+                        <div class="flex items-center justify-between font-bold text-[#243746]">
+                          <span>${item.label}</span>
+                          <span class="text-xs bg-[#123D32] text-white px-2 py-0.5 rounded-md">${item.code}</span>
+                        </div>
+                        <p class="text-xs text-[#5D707F] mt-1">${item.desc}</p>
+                      </button>
+                    `;
+                  })
+                  .join("")}
+              </div>
+            </div>
+          `;
+        } else if (step === 5) {
+          bodyHtml = `
+            <div class="w-full max-w-sm text-right">
+              <h2 class="text-xl font-extrabold text-[#123D32] text-center mb-1">هدف روزانه‌ات چقدره؟</h2>
+              <p class="text-xs text-[#5D707F] text-center mb-4">تداوم کوتاه روزانه بهترین نتیجه را می‌سازد.</p>
+              <div class="grid grid-cols-2 gap-2.5">
+                ${goalChoices
+                  .map((g) => {
+                    const active = Number(uiState.dailyGoalDraft) === g.mins;
+                    return `
+                      <button
+                        type="button"
+                        data-action="pick-goal"
+                        data-goal="${g.mins}"
+                        class="p-3.5 rounded-2xl border-2 text-center transition ${
+                          active ? "bg-[#B9F5C9]/50 border-[#20A66A]" : "bg-white border-[#E2E8EC]"
+                        }"
+                      >
+                        <div class="font-bold text-base text-[#123D32]">${g.label}</div>
+                        <div class="text-xs text-[#5D707F] mt-1">${g.tag}</div>
+                      </button>
+                    `;
+                  })
+                  .join("")}
+              </div>
+            </div>
+          `;
+        } else {
+          bodyHtml = `
+            ${renderOwlSvg("celebrating", 152)}
+            <h2 class="text-2xl font-extrabold text-[#123D32] mt-4">آماده‌ای انگلیسی رو شروع کنیم؟</h2>
+            <p class="text-[15px] text-[#5D707F] mt-2 max-w-xs">
+              سطح انتخابی: <b>${escapeHtml(uiState.selectedLevelDraft)}</b> • هدف روزانه: <b>${escapeHtml(uiState.dailyGoalDraft)} دقیقه</b>
+            </p>
+          `;
+        }
+
+        const ctaLabel = step === 1 ? "شروع کنیم" : step === 6 ? "بزن بریم!" : "ادامه";
+        const ctaAction = step === 6 ? "finish-onboarding" : "next-onboarding";
+
+        return `
+          <div class="min-h-screen bg-[#FFF5DF] flex flex-col justify-between p-5 pop-in">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-xs text-[#5D707F]">
+                <span>معرفی اولیه جغد</span>
+                <span>مرحله ${step} از ۶</span>
+              </div>
+              <div class="w-full h-2.5 bg-[#B9F5C9] rounded-full overflow-hidden">
+                <div class="h-full bg-[#20A66A] transition-all duration-300" style="width:${pct}%"></div>
+              </div>
+            </div>
+
+            <div class="my-auto py-6 flex flex-col items-center text-center">${bodyHtml}</div>
+
+            <button
+              type="button"
+              data-action="${ctaAction}"
+              class="joghd-btn-3d w-full py-3.5 px-5 rounded-2xl bg-[#20A66A] text-white font-bold text-[15px] shadow-[0_4px_0_#123D32]"
+            >
+              ${ctaLabel}
+            </button>
+          </div>
+        `;
+      }
+
+      function renderHomeTab() {
+        const todayIso = getLocalDateIso(0);
+        const todayStats = appState.dailyHistory[todayIso] || { xp: 0, lessons: 0, correct: 0, minutes: 0 };
+        const goalPct = Math.min(100, Math.round((todayStats.minutes / Math.max(1, appState.dailyGoalMinutes)) * 100));
+        const completedCount = Object.values(appState.lessonProgress).filter((p) => p.completed).length;
+        const nextLesson = ALL_LESSONS.find((l) => {
+          const p = appState.lessonProgress[l.id];
+          return p && p.unlocked && !p.completed;
+        });
+        const now = Date.now();
+        const dueCount = Object.values(appState.vocabMap || {}).filter(
+          (w) => (w.nextReviewAt || 0) <= now || (w.wrongCount || 0) > 0
+        ).length;
+
+        return `
+          <div class="p-4 space-y-4 pb-24 pop-in">
+            <div class="bg-white rounded-3xl p-4 border border-[#E6E0D2] shadow-sm flex items-center gap-3">
+              ${renderOwlSvg("welcome", 80)}
+              <div class="flex-1 min-w-0">
+                <h1 class="text-xl font-extrabold text-[#123D32] truncate">سلام ${escapeHtml(appState.nickname)}!</h1>
+                <p class="text-xs text-[#5D707F] mt-1">امروز چقدر پیشرفت کردی؟ سطح فعلی: <b>${escapeHtml(appState.selectedLevel)}</b></p>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-4 border border-[#E6E0D2] shadow-sm space-y-2.5">
+              <div class="flex items-center justify-between text-sm font-bold">
+                <span>هدف یادگیری امروز</span>
+                <span class="text-[#20A66A]">${todayStats.minutes} / ${appState.dailyGoalMinutes} دقیقه (${goalPct}٪)</span>
+              </div>
+              <div class="w-full h-3 bg-[#B9F5C9] rounded-full overflow-hidden">
+                <div class="h-full bg-[#20A66A] transition-all duration-300" style="width:${goalPct}%"></div>
+              </div>
+            </div>
+
+            <div class="bg-[#123D32] text-white rounded-3xl p-5 shadow-md space-y-3">
+              <div class="flex items-center justify-between text-xs text-[#B9F5C9]">
+                <span>درس پیشنهادی بعدی</span>
+                <span>${completedCount} از ${ALL_LESSONS.length} درس تکمیل‌شده</span>
+              </div>
+              ${
+                nextLesson
+                  ? `<h2 class="text-lg font-bold">${escapeHtml(nextLesson.titleFa)}</h2>
+                     <p class="text-xs text-white/80 leading-relaxed">${escapeHtml(nextLesson.objectiveFa)}</p>
+                     <button
+                       type="button"
+                       data-action="open-lesson"
+                       data-lesson-id="${nextLesson.id}"
+                       class="joghd-btn-3d w-full py-3.5 px-5 rounded-2xl bg-[#20A66A] text-white font-bold text-[15px] shadow-[0_4px_0_#0B2720] mt-1"
+                     >
+                       ▶ ادامه یادگیری
+                     </button>`
+                  : `<h2 class="text-lg font-bold">تمام درس‌های موجود را کامل کردی!</h2>
+                     <p class="text-xs text-[#B9F5C9]">برای تثبیت واژگان، وارد بخش مرور شو.</p>`
+              }
+            </div>
+
+            <div class="bg-white rounded-3xl p-4 border border-[#E6E0D2] shadow-sm space-y-3">
+              <div class="font-bold text-sm text-[#123D32]">✨ چالش‌های روزانه امروز</div>
+              <div class="space-y-2 text-xs">
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <span>تکمیل ۱ درس امروز</span>
+                    <span class="font-bold text-[#20A66A]">${Math.min(1, todayStats.lessons)}/1</span>
+                  </div>
+                  <div class="h-2 bg-[#FFF5DF] rounded-full overflow-hidden">
+                    <div class="h-full bg-[#FFAA45]" style="width:${Math.min(100, todayStats.lessons * 100)}%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <span>پاسخ صحیح به ۵ تمرین</span>
+                    <span class="font-bold text-[#20A66A]">${Math.min(5, todayStats.correct)}/5</span>
+                  </div>
+                  <div class="h-2 bg-[#FFF5DF] rounded-full overflow-hidden">
+                    <div class="h-full bg-[#20A66A]" style="width:${Math.min(100, (todayStats.correct / 5) * 100)}%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              data-action="switch-tab"
+              data-tab="review"
+              class="joghd-btn-3d w-full py-3.5 px-5 rounded-2xl bg-white text-[#123D32] border-2 border-[#20A66A] font-bold text-sm shadow-[0_3px_0_#B9F5C9]"
+            >
+              📚 مرور واژگان (${dueCount} کلمه آماده مرور)
+            </button>
+          </div>
+        `;
+      }
+
+      function renderPathTab() {
+        return `
+          <div class="p-4 space-y-5 pb-24 pop-in">
+            ${CURRICULUM_UNITS.map((unit) => {
+              const meta = LEVELS_META.find((m) => m.code === unit.level);
+              return `
+                <div class="bg-white rounded-3xl p-4 border border-[#E6E0D2] shadow-sm">
+                  <div class="bg-[#123D32] text-white rounded-2xl p-3.5 mb-4">
+                    <div class="text-[11px] text-[#B9F5C9] font-bold">سطح ${unit.level} — ${meta?.titleFa || ""}</div>
+                    <div class="font-bold text-base mt-0.5">${escapeHtml(unit.titleFa)}</div>
+                    <div class="text-xs text-white/80 mt-0.5">${escapeHtml(unit.descFa)}</div>
+                  </div>
+                  <div class="space-y-2.5">
+                    ${unit.lessons
+                      .map((lesson, idx) => {
+                        const prog = appState.lessonProgress[lesson.id] || { unlocked: false, completed: false, bestAccuracy: 0 };
+                        const isCurrent = prog.unlocked && !prog.completed;
+                        const cardStyle = prog.completed
+                          ? "bg-[#B9F5C9]/40 border-[#20A66A]"
+                          : isCurrent
+                          ? "bg-[#FFF5DF] border-[#FFAA45]"
+                          : "bg-[#F3F5F6] border-[#DCE2E6] opacity-80";
+                        const badgeStyle = prog.completed
+                          ? "bg-[#20A66A] text-white"
+                          : isCurrent
+                          ? "bg-[#FFAA45] text-[#243746]"
+                          : "bg-[#D5DCE0] text-[#5D707F]";
+                        const badgeSymbol = prog.completed ? "✓" : prog.unlocked ? "▶" : "🔒";
+
+                        return `
+                          <div>
+                            <button
+                              type="button"
+                              data-action="open-lesson"
+                              data-lesson-id="${lesson.id}"
+                              class="w-full p-3.5 rounded-2xl border-2 flex items-center justify-between text-right transition ${cardStyle}"
+                            >
+                              <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 ${badgeStyle}">
+                                  ${badgeSymbol}
+                                </div>
+                                <div>
+                                  <div class="font-bold text-sm text-[#243746] flex items-center gap-1.5">
+                                    <span>${escapeHtml(lesson.titleFa)}</span>
+                                    ${lesson.isCheckpoint ? `<span class="text-[10px] bg-[#123D32] text-[#B9F5C9] px-1.5 py-0.5 rounded">آزمون</span>` : ""}
+                                  </div>
+                                  <div class="text-xs text-[#5D707F] mt-0.5">${lesson.durationMin} دقیقه • +${lesson.xpReward} XP</div>
+                                </div>
+                              </div>
+                              ${prog.completed && prog.bestAccuracy === 100 ? `<span class="text-lg">⭐</span>` : ""}
+                            </button>
+                            ${idx < unit.lessons.length - 1 ? `<div class="mr-8 my-1 w-0.5 h-3 bg-[#CBD5DC]"></div>` : ""}
+                          </div>
+                        `;
+                      })
+                      .join("")}
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+      }
+
+      function renderReviewTab() {
+        const words = Object.values(appState.vocabMap || {});
+        const now = Date.now();
+        const filtered = words.filter((w) => {
+          if (uiState.reviewFilter === "due") return (w.nextReviewAt || 0) <= now || (w.wrongCount || 0) > 0;
+          if (uiState.reviewFilter === "fav") return Boolean(w.favorite);
+          return true;
+        });
+
+        return `
+          <div class="p-4 space-y-4 pb-24 pop-in">
+            <div class="flex gap-1.5 bg-white p-1.5 rounded-2xl border border-[#E6E0D2]">
+              ${[
+                { id: "all", label: `همه (${words.length})` },
+                { id: "due", label: "نیازمند مرور" },
+                { id: "fav", label: "نشان‌شده‌ها" },
+              ]
+                .map(
+                  (tab) => `
+                  <button
+                    type="button"
+                    data-action="review-filter"
+                    data-filter="${tab.id}"
+                    class="flex-1 py-2 rounded-xl text-xs font-bold transition ${
+                      uiState.reviewFilter === tab.id ? "bg-[#123D32] text-white" : "text-[#5D707F]"
+                    }"
+                  >
+                    ${tab.label}
+                  </button>
+                `
+                )
+                .join("")}
+            </div>
+
+            ${
+              filtered.length === 0
+                ? `<div class="bg-white rounded-3xl p-6 text-center border border-[#E6E0D2] space-y-2">
+                     ${renderOwlSvg("book", 104)}
+                     <div class="font-bold text-[#123D32]">هنوز واژه‌ای در این فهرست نیست</div>
+                     <p class="text-xs text-[#5D707F]">با گذراندن درس‌ها، واژگان جدید به صورت خودکار به اینجا اضافه می‌شوند.</p>
+                   </div>`
+                : `<div class="space-y-3">
+                     ${filtered
+                       .map(
+                         (w) => `
+                         <div class="bg-white rounded-2xl p-4 border border-[#E6E0D2] shadow-sm space-y-2">
+                           <div class="flex items-start justify-between gap-2">
+                             <div>
+                               <div class="ltr-block text-lg font-extrabold text-[#123D32]">${escapeHtml(w.english)}</div>
+                               <div class="text-sm font-bold text-[#243746]">${escapeHtml(w.persian)} <span class="text-xs font-normal text-[#5D707F]">• تلفظ: ${escapeHtml(w.phonetic)}</span></div>
+                             </div>
+                             <div class="flex items-center gap-1.5">
+                               <button
+                                 type="button"
+                                 data-action="speak"
+                                 data-text="${escapeHtml(w.english)}"
+                                 class="p-2 rounded-xl bg-[#B9F5C9]/50 text-[#123D32] font-bold text-xs"
+                               >🔊</button>
+                               <button
+                                 type="button"
+                                 data-action="toggle-fav"
+                                 data-word-id="${w.id}"
+                                 class="p-2 rounded-xl bg-[#FFF5DF] text-xs"
+                               >${w.favorite ? "🔖" : "📑"}</button>
+                             </div>
+                           </div>
+                           <div class="bg-[#FFF5DF]/75 rounded-xl p-2.5 text-xs space-y-1">
+                             <div class="ltr-block font-medium text-[#243746]">${escapeHtml(w.exampleEn)}</div>
+                             <div class="text-[#5D707F]">${escapeHtml(w.exampleFa)}</div>
+                           </div>
+                           <div class="flex items-center justify-between pt-1">
+                             <span class="text-[11px] text-[#5D707F]">تسلط: ${w.mastery || 0}/5</span>
+                             <button
+                               type="button"
+                               data-action="review-word-ok"
+                               data-word-id="${w.id}"
+                               class="text-xs font-bold text-[#20A66A]"
+                             >ثبت مرور موفق (+۵ XP)</button>
+                           </div>
+                         </div>
+                       `
+                       )
+                       .join("")}
+                   </div>`
+            }
+          </div>
+        `;
+      }
+
+      function renderLeagueTab() {
+        const rows = [
+          { name: "سارا (تمرینی)", xp: 340, status: "صعود" },
+          { name: "امیر (تمرینی)", xp: 215, status: "صعود" },
+          { name: `${appState.nickname} (شما)`, xp: appState.totalXp, status: "فعال", isMe: true },
+          { name: "نگار (تمرینی)", xp: 110, status: "ثابت" },
+          { name: "آرش (تمرینی)", xp: 45, status: "نیاز به تمرین" },
+        ].sort((a, b) => b.xp - a.xp);
+
+        return `
+          <div class="p-4 space-y-4 pb-24 pop-in">
+            <div class="bg-[#123D32] text-white rounded-3xl p-4 flex items-center gap-3">
+              <div class="text-3xl">🏆</div>
+              <div>
+                <div class="font-bold text-base">لیگ زمردی — تمرینی آفلاین</div>
+                <p class="text-xs text-[#B9F5C9] mt-0.5">رقابت شبیه‌سازی‌شده محلی برای انگیزه روزانه بدون نیاز به سرور.</p>
+              </div>
+            </div>
+            <div class="space-y-2.5">
+              ${rows
+                .map(
+                  (r, i) => `
+                  <div class="p-3.5 rounded-2xl border flex items-center justify-between ${
+                    r.isMe ? "bg-[#B9F5C9]/55 border-[#20A66A] font-bold" : "bg-white border-[#E6E0D2]"
+                  }">
+                    <div class="flex items-center gap-3">
+                      <span class="w-7 h-7 rounded-full bg-[#FFF5DF] text-[#123D32] font-bold text-xs flex items-center justify-center">${i + 1}</span>
+                      <div>
+                        <div class="text-sm text-[#243746]">${escapeHtml(r.name)}</div>
+                        <div class="text-[11px] text-[#5D707F]">${r.status}</div>
+                      </div>
+                    </div>
+                    <span class="text-sm font-bold text-[#20A66A]">${r.xp} XP</span>
+                  </div>
+                `
+                )
+                .join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderProfileTab() {
+        const completedCount = Object.values(appState.lessonProgress).filter((p) => p.completed).length;
+        const learnedWordsCount = Object.keys(appState.vocabMap || {}).length;
+
+        return `
+          <div class="p-4 space-y-4 pb-24 pop-in">
+            <div class="bg-white rounded-3xl p-4 border border-[#E6E0D2] space-y-3">
+              <div class="flex items-center gap-3">
+                ${renderOwlSvg("welcome", 76)}
+                <div class="flex-1">
+                  <label class="text-xs text-[#5D707F] block mb-1">نام نمایشی</label>
+                  <div class="flex gap-2">
+                    <input
+                      id="nicknameInput"
+                      type="text"
+                      value="${escapeHtml(appState.nickname)}"
+                      class="flex-1 bg-[#FFF5DF] border border-[#E6E0D2] rounded-xl px-3 py-1.5 text-sm font-bold text-[#243746]"
+                    />
+                    <button
+                      type="button"
+                      data-action="save-nickname"
+                      class="bg-[#20A66A] text-white text-xs font-bold px-3 rounded-xl"
+                    >ذخیره</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 pt-2 text-center">
+                <div class="bg-[#FFF5DF] rounded-2xl p-2.5">
+                  <div class="text-base font-extrabold text-[#123D32]">${appState.totalXp}</div>
+                  <div class="text-[11px] text-[#5D707F]">مجموع XP</div>
+                </div>
+                <div class="bg-[#FFF5DF] rounded-2xl p-2.5">
+                  <div class="text-base font-extrabold text-[#123D32]">${completedCount}</div>
+                  <div class="text-[11px] text-[#5D707F]">درس کامل</div>
+                </div>
+                <div class="bg-[#FFF5DF] rounded-2xl p-2.5">
+                  <div class="text-base font-extrabold text-[#123D32]">${learnedWordsCount}</div>
+                  <div class="text-[11px] text-[#5D707F]">واژه آموخته</div>
+                </div>
+              </div>
+
+              <div class="text-xs text-[#5D707F] flex justify-between pt-1">
+                <span>استریک فعلی: <b>${appState.currentStreak} روز</b></span>
+                <span>بهترین استریک: <b>${appState.bestStreak} روز</b></span>
+                <span>سطح: <b>${escapeHtml(appState.selectedLevel)}</b></span>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-4 border border-[#E6E0D2] space-y-2.5">
+              <div class="font-bold text-sm text-[#123D32]">🏅 دستاوردها</div>
+              ${appState.achievements
+                .map(
+                  (a) => `
+                  <div class="p-3 rounded-2xl border flex items-center justify-between text-xs ${
+                    a.unlocked ? "bg-[#B9F5C9]/40 border-[#20A66A]" : "bg-[#FFF5DF]/50 border-[#E6E0D2]"
+                  }">
+                    <div>
+                      <div class="font-bold text-[#243746]">${escapeHtml(a.titleFa)}</div>
+                      <div class="text-[#5D707F]">${escapeHtml(a.descFa)}</div>
+                    </div>
+                    <span class="font-bold text-[#123D32]">${a.unlocked ? "باز شد ✓" : `${a.current}/${a.target}`}</span>
+                  </div>
+                `
+                )
+                .join("")}
+            </div>
+
+            <div class="bg-white rounded-3xl p-4 border border-[#E6E0D2] space-y-3">
+              <div class="font-bold text-sm text-[#123D32]">تنظیمات و داده‌ها</div>
+              <label class="flex items-center justify-between text-sm py-1 cursor-pointer">
+                <span>صدا و تلفظ</span>
+                <input type="checkbox" data-action="toggle-sound" ${appState.soundEnabled ? "checked" : ""} class="w-5 h-5 accent-[#20A66A]" />
+              </label>
+              <label class="flex items-center justify-between text-sm py-1 cursor-pointer">
+                <span>بازخورد لمسی</span>
+                <input type="checkbox" data-action="toggle-haptics" ${appState.hapticsEnabled ? "checked" : ""} class="w-5 h-5 accent-[#20A66A]" />
+              </label>
+
+              <button
+                type="button"
+                data-action="copy-backup"
+                class="w-full py-2.5 px-3 rounded-xl bg-[#FFF5DF] text-[#123D32] font-bold text-xs border border-[#E6E0D2]"
+              >📋 کپی پشتیبان JSON در حافظه</button>
+
+              <button
+                type="button"
+                data-action="open-reset-dialog"
+                class="w-full py-2.5 rounded-xl bg-[#E05252]/10 text-[#E05252] font-bold text-xs"
+              >🔄 بازنشانی کامل پیشرفت‌ها</button>
+
+              <p class="text-[11px] text-[#5D707F] leading-relaxed">
+                جغد (JOGHD) نسخه ۱.۰.۰ — بدون نیاز به ثبت‌نام؛ ذخیره محلی روی دستگاه.
+              </p>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderLessonScreen() {
+        const lesson = ALL_LESSONS.find((l) => l.id === uiState.activeLessonId);
+        if (!lesson) {
+          uiState.activeLessonId = null;
+          return renderHomeTab();
+        }
+
+        if (appState.hearts <= 0 && uiState.lessonPhase !== "summary") {
+          return `
+            <div class="min-h-screen bg-[#FFF5DF] p-6 flex flex-col items-center justify-center text-center space-y-4 pop-in">
+              ${renderOwlSvg("encouraging", 124)}
+              <h2 class="text-xl font-extrabold text-[#123D32]">قلب‌های امروز تمام شد!</h2>
+              <p class="text-sm text-[#5D707F] max-w-xs leading-relaxed">
+                هر ۳۰ دقیقه یک قلب بازیابی می‌شود. برای ادامه بدون وقفه از تمرین بازیابی آفلاین استفاده کن.
+              </p>
+              <button
+                type="button"
+                data-action="refill-hearts"
+                class="joghd-btn-3d w-full py-3.5 px-5 rounded-2xl bg-[#20A66A] text-white font-bold text-sm shadow-[0_4px_0_#123D32]"
+              >❤️ تمرین سریع و بازیابی ۵ قلب</button>
+              <button type="button" data-action="exit-lesson" class="text-xs font-bold text-[#5D707F] pt-2">
+                بازگشت به مسیر یادگیری
+              </button>
+            </div>
+          `;
+        }
+
+        if (uiState.lessonPhase === "summary") {
+          const accuracy = Math.round((uiState.correctAnswersInLesson / Math.max(1, lesson.exercises.length)) * 100);
+          return `
+            <div class="min-h-screen bg-[#FFF5DF] p-6 flex flex-col items-center justify-center text-center space-y-4 pop-in">
+              ${renderOwlSvg("celebrating", 144)}
+              <h2 class="text-2xl font-extrabold text-[#123D32]">آفرین! درس کامل شد</h2>
+              <div class="bg-white rounded-3xl p-4 w-full max-w-xs border border-[#E6E0D2] space-y-2 text-sm">
+                <div class="flex justify-between">
+                  <span class="text-[#5D707F]">دقت پاسخ‌گویی:</span>
+                  <span class="font-bold text-[#20A66A]">${accuracy}٪</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-[#5D707F]">پاداش درس:</span>
+                  <span class="font-bold text-[#FFAA45]">+${lesson.xpReward} XP</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                data-action="complete-lesson"
+                data-accuracy="${accuracy}"
+                data-correct="${uiState.correctAnswersInLesson}"
+                class="joghd-btn-3d w-full py-3.5 px-5 rounded-2xl bg-[#20A66A] text-white font-bold text-sm shadow-[0_4px_0_#123D32]"
+              >ثبت و ادامه مسیر</button>
+            </div>
+          `;
+        }
+
+        if (uiState.lessonPhase === "intro") {
+          return `
+            <div class="min-h-screen bg-[#FFF5DF] p-5 flex flex-col justify-between space-y-4 pop-in">
+              <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                  <button type="button" data-action="exit-lesson" class="p-2 rounded-xl bg-white border border-[#E6E0D2] font-bold text-sm">✕</button>
+                  <span class="text-xs font-bold text-[#5D707F]">${lesson.durationMin} دقیقه • ${lesson.exercises.length} تمرین</span>
+                </div>
+                <div class="bg-white rounded-3xl p-4 border border-[#E6E0D2] flex items-center gap-3">
+                  ${renderOwlSvg("book", 76)}
+                  <div>
+                    <h1 class="text-lg font-extrabold text-[#123D32]">${escapeHtml(lesson.titleFa)}</h1>
+                    <p class="text-xs text-[#5D707F] mt-0.5">${escapeHtml(lesson.objectiveFa)}</p>
+                  </div>
+                </div>
+                <div class="bg-[#B9F5C9]/45 border border-[#20A66A]/40 rounded-2xl p-3.5 text-xs text-[#123D32] leading-relaxed">
+                  <b>نکته آموزشی جغد: </b>${escapeHtml(lesson.teachNoteFa)}
+                </div>
+                ${
+                  lesson.vocab && lesson.vocab.length > 0
+                    ? `<div class="space-y-2">
+                         <div class="text-xs font-bold text-[#243746]">واژگان کلیدی این درس:</div>
+                         ${lesson.vocab
+                           .map(
+                             (w) => `
+                             <div class="bg-white rounded-2xl p-3 border border-[#E6E0D2] flex items-center justify-between">
+                               <div>
+                                 <div class="ltr-block font-bold text-sm text-[#123D32]">${escapeHtml(w.english)}</div>
+                                 <div class="text-xs text-[#243746]">${escapeHtml(w.persian)} <span class="text-[#5D707F]">(${escapeHtml(w.phonetic)})</span></div>
+                               </div>
+                               <button type="button" data-action="speak" data-text="${escapeHtml(w.english)}" class="p-2 rounded-xl bg-[#FFF5DF] text-xs">🔊</button>
+                             </div>
+                           `
+                           )
+                           .join("")}
+                       </div>`
+                    : ""
+                }
+              </div>
+              <button
+                type="button"
+                data-action="start-exercises"
+                class="joghd-btn-3d w-full py-3.5 px-5 rounded-2xl bg-[#20A66A] text-white font-bold text-sm shadow-[0_4px_0_#123D32]"
+              >شروع تمرین‌ها</button>
+            </div>
+          `;
+        }
+
+        const ex = lesson.exercises[uiState.exerciseIndex];
+        const progressPct = Math.round(((uiState.exerciseIndex + 1) / lesson.exercises.length) * 100);
+
+        let canCheck = false;
+        if (ex.type === "sentence_build" || ex.type === "sentence_order" || ex.type === "translation_build") {
+          canCheck = uiState.builtChips.length > 0;
+        } else if (ex.type === "matching") {
+          canCheck = uiState.matchedEnglish.length === (ex.pairs ? ex.pairs.length : 0);
+        } else if (ex.type === "pronunciation") {
+          canCheck = Boolean(uiState.spokenText);
+        } else {
+          canCheck = Boolean(uiState.selectedOption);
+        }
+
+        let bodyHtml = "";
+        if (ex.type === "sentence_build" || ex.type === "sentence_order" || ex.type === "translation_build") {
+          bodyHtml = `
+            <div class="space-y-3">
+              <div class="ltr-block min-h-[60px] bg-white border-2 border-[#20A66A] rounded-2xl p-3 flex flex-wrap gap-2 items-center">
+                ${uiState.builtChips
+                  .map(
+                    (ch, i) => `
+                    <button
+                      type="button"
+                      data-action="remove-chip"
+                      data-chip-idx="${i}"
+                      ${uiState.answerChecked ? "disabled" : ""}
+                      class="px-3 py-1.5 rounded-xl bg-[#B9F5C9] text-[#123D32] font-bold text-sm"
+                    >${escapeHtml(ch)}</button>
+                  `
+                  )
+                  .join("")}
+              </div>
+              <div class="ltr-block flex flex-wrap gap-2">
+                ${ex.chips
+                  .map(
+                    (ch, i) => `
+                    <button
+                      type="button"
+                      data-action="add-chip"
+                      data-chip-val="${escapeHtml(ch)}"
+                      ${uiState.answerChecked ? "disabled" : ""}
+                      class="px-3.5 py-2 rounded-xl bg-white border border-[#D5DCE0] font-bold text-sm text-[#243746]"
+                    >${escapeHtml(ch)}</button>
+                  `
+                  )
+                  .join("")}
+              </div>
+            </div>
+          `;
+        } else if (ex.type === "matching") {
+          bodyHtml = `
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="space-y-2">
+                ${ex.pairs
+                  .map((p) => {
+                    const matched = uiState.matchedEnglish.includes(p.en);
+                    const picked = uiState.selectedLeftMatch === p.en;
+                    return `
+                      <button
+                        type="button"
+                        data-action="match-left"
+                        data-en="${escapeHtml(p.en)}"
+                        ${matched || uiState.answerChecked ? "disabled" : ""}
+                        class="ltr-block w-full p-3 rounded-2xl border-2 font-bold text-sm ${
+                          matched
+                            ? "bg-[#B9F5C9]/55 border-[#20A66A] text-[#123D32]"
+                            : picked
+                            ? "bg-[#FFAA45]/35 border-[#FFAA45]"
+                            : "bg-white border-[#E2E8EC]"
+                        }"
+                      >${escapeHtml(p.en)}</button>
+                    `;
+                  })
+                  .join("")}
+              </div>
+              <div class="space-y-2">
+                ${ex.pairs
+                  .map((p) => {
+                    const matched = uiState.matchedEnglish.includes(p.en);
+                    return `
+                      <button
+                        type="button"
+                        data-action="match-right"
+                        data-en="${escapeHtml(p.en)}"
+                        ${matched || uiState.answerChecked ? "disabled" : ""}
+                        class="w-full p-3 rounded-2xl border-2 font-bold text-sm ${
+                          matched ? "bg-[#B9F5C9]/55 border-[#20A66A] text-[#123D32]" : "bg-white border-[#E2E8EC]"
+                        }"
+                      >${escapeHtml(p.fa)}</button>
+                    `;
+                  })
+                  .join("")}
+              </div>
+            </div>
+          `;
+        } else if (ex.type === "pronunciation") {
+          bodyHtml = `
+            <div class="bg-white rounded-3xl p-4 border border-[#E6E0D2] space-y-3 text-center">
+              <button
+                type="button"
+                data-action="start-speech"
+                data-phrase="${escapeHtml(ex.targetPhrase || ex.promptText)}"
+                class="joghd-btn-3d w-full py-3.5 px-5 rounded-2xl bg-[#FFAA45] text-[#243746] font-bold text-sm shadow-[0_4px_0_#C7791B]"
+              >🎤 شروع تمرین تلفظ</button>
+              ${uiState.spokenText ? `<div class="text-xs font-bold text-[#20A66A]">ثبت شد: «${escapeHtml(uiState.spokenText)}»</div>` : ""}
+              <button
+                type="button"
+                data-action="skip-speech"
+                data-phrase="${escapeHtml(ex.targetPhrase || ex.promptText)}"
+                class="text-xs text-[#5D707F] underline"
+              >فعلاً نمی‌توانم صحبت کنم (ادامه تمرین)</button>
+            </div>
+          `;
+        } else {
+          bodyHtml = `
+            <div class="space-y-2.5">
+              ${ex.options
+                .map((opt) => {
+                  const isEn = /^[A-Za-z0-9\s.,?!']+$/.test(opt);
+                  const picked = uiState.selectedOption === opt;
+                  return `
+                    <button
+                      type="button"
+                      data-action="pick-option"
+                      data-opt="${escapeHtml(opt)}"
+                      ${uiState.answerChecked ? "disabled" : ""}
+                      class="w-full p-3.5 rounded-2xl border-2 font-bold text-sm transition ${isEn ? "ltr-block" : "text-right"} ${
+                        picked ? "bg-[#B9F5C9]/55 border-[#20A66A] text-[#123D32]" : "bg-white border-[#E2E8EC] text-[#243746]"
+                      }"
+                    >${escapeHtml(opt)}</button>
+                  `;
+                })
+                .join("")}
+            </div>
+          `;
+        }
+
+        const isLast = uiState.exerciseIndex + 1 >= lesson.exercises.length;
+        const footerHtml = uiState.answerChecked
+          ? `<div class="rounded-3xl p-4 space-y-3 ${
+              uiState.lastAnswerCorrect ? "bg-[#B9F5C9] text-[#123D32]" : "bg-[#FDECEC] text-[#8E2424]"
+            }">
+               <div class="font-bold text-sm">
+                 ${
+                   uiState.lastAnswerCorrect
+                     ? "✓ عالی بود! پاسخ کاملاً صحیح است."
+                     : `✕ پاسخ صحیح: ${escapeHtml(ex.correctAnswer || ex.correctSentence || "")}`
+                 }
+               </div>
+               <p class="text-xs leading-relaxed">${escapeHtml(ex.explanationFa)}</p>
+               <button
+                 type="button"
+                 data-action="next-exercise"
+                 class="joghd-btn-3d w-full py-3.5 px-5 rounded-2xl text-white font-bold text-sm ${
+                   uiState.lastAnswerCorrect ? "bg-[#20A66A] shadow-[0_4px_0_#123D32]" : "bg-[#E05252] shadow-[0_4px_0_#9E2E2E]"
+                 }"
+               >${isLast ? "پایان درس" : "سوال بعدی ←"}</button>
+             </div>`
+          : `<button
+               type="button"
+               data-action="check-answer"
+               ${canCheck ? "" : "disabled"}
+               class="joghd-btn-3d w-full py-3.5 px-5 rounded-2xl font-bold text-sm ${
+                 canCheck
+                   ? "bg-[#20A66A] text-white shadow-[0_4px_0_#123D32]"
+                   : "bg-[#D5DCE0] text-[#5D707F] cursor-not-allowed"
+               }"
+             >بررسی پاسخ</button>`;
+
+        return `
+          <div class="min-h-screen bg-[#FFF5DF] p-4 flex flex-col justify-between pop-in">
+            <div class="space-y-3">
+              <div class="flex items-center gap-3">
+                <button type="button" data-action="exit-lesson" class="p-2 rounded-xl bg-white border border-[#E6E0D2] font-bold text-sm">✕</button>
+                <div class="flex-1 h-3 bg-[#B9F5C9] rounded-full overflow-hidden">
+                  <div class="h-full bg-[#20A66A] transition-all duration-300" style="width:${progressPct}%"></div>
+                </div>
+                <span class="text-xs font-bold bg-white px-2.5 py-1 rounded-full border border-[#E6E0D2]">❤️ ${appState.hearts}</span>
+              </div>
+
+              <div class="bg-white rounded-3xl p-4 border border-[#E6E0D2] space-y-2">
+                <div class="text-xs font-bold text-[#20A66A]">${escapeHtml(ex.instructionFa)}</div>
+                ${ex.emoji ? `<div class="text-4xl text-center py-1">${ex.emoji}</div>` : ""}
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-base font-bold text-[#243746] whitespace-pre-line">${escapeHtml(ex.promptText)}</p>
+                  ${
+                    ex.audioText
+                      ? `<div class="flex items-center gap-1.5 shrink-0">
+                           <button type="button" data-action="speak" data-text="${escapeHtml(ex.audioText)}" class="p-2.5 rounded-2xl bg-[#20A66A] text-white text-xs font-bold" title="پخش عادی">🔊</button>
+                           <button type="button" data-action="speak-slow" data-text="${escapeHtml(ex.audioText)}" class="p-2.5 rounded-2xl bg-[#FFF5DF] text-[#123D32] border border-[#E6E0D2] text-xs font-bold" title="پخش آهسته">🐢</button>
+                         </div>`
+                      : ""
+                  }
+                </div>
+                ${uiState.audioNotice ? `<div class="text-[11px] text-[#C7791B] bg-[#FFF5DF] p-2 rounded-xl">${escapeHtml(uiState.audioNotice)}</div>` : ""}
+              </div>
+
+              ${bodyHtml}
+            </div>
+
+            <div class="pt-4">${footerHtml}</div>
+          </div>
+        `;
+      }
+
+      function renderResetDialog() {
+        if (!uiState.showResetDialog) return "";
+        return `
+          <div class="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-5">
+            <div class="bg-white rounded-3xl p-5 max-w-xs w-full space-y-4 text-right shadow-xl">
+              <h3 class="text-base font-bold text-[#123D32]">بازنشانی کامل پیشرفت‌ها</h3>
+              <p class="text-xs text-[#5D707F] leading-relaxed">
+                آیا مطمئن هستید؟ تمام امتیازها، استریک، درس‌های بازشده، واژگان و تنظیمات پاک خواهند شد و معرفی اولیه دوباره نمایش داده می‌شود.
+              </p>
+              <div class="flex gap-2">
+                <button type="button" data-action="confirm-reset" class="flex-1 py-2.5 rounded-xl bg-[#E05252] text-white font-bold text-xs">بله، بازنشانی کن</button>
+                <button type="button" data-action="cancel-reset" class="flex-1 py-2.5 rounded-xl bg-[#FFF5DF] text-[#123D32] font-bold text-xs">انصراف</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // =========================================================================
+      // 7. MAIN RENDER & EVENT DELEGATION
+      // =========================================================================
+      function render() {
+        const root = document.getElementById("app");
+        if (!root) return;
+
+        let inner = "";
+        if (!appState.onboardingCompleted) {
+          inner = renderOnboarding();
+        } else if (uiState.activeLessonId) {
+          inner = renderLessonScreen();
+        } else {
+          let tabContent = "";
+          if (uiState.activeTab === "home") tabContent = renderHomeTab();
+          else if (uiState.activeTab === "path") tabContent = renderPathTab();
+          else if (uiState.activeTab === "review") tabContent = renderReviewTab();
+          else if (uiState.activeTab === "league") tabContent = renderLeagueTab();
+          else if (uiState.activeTab === "profile") tabContent = renderProfileTab();
+
+          inner = `${renderTopStatusBar()}<main class="flex-1">${tabContent}</main>${renderBottomNav()}`;
+        }
+
+        const toastHtml = uiState.toastMessage
+          ? `<div class="fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-[#123D32] text-[#B9F5C9] text-xs font-bold px-4 py-2.5 rounded-2xl shadow-lg">${escapeHtml(uiState.toastMessage)}</div>`
+          : "";
+
+        root.innerHTML = `
+          <div class="w-full max-w-[430px] min-h-screen bg-[#FFF5DF] text-[#243746] relative shadow-xl flex flex-col">
+            ${toastHtml}
+            ${inner}
+            ${renderResetDialog()}
+          </div>
+        `;
+      }
+
+      function bindEvents() {
+        const root = document.getElementById("app");
+        if (!root) return;
+
+        root.addEventListener("click", (ev) => {
+          const btn = ev.target.closest("[data-action]");
+          if (!btn) return;
+          const action = btn.getAttribute("data-action");
+
+          if (action === "next-onboarding") {
+            uiState.onboardingStep = Math.min(6, uiState.onboardingStep + 1);
+            render();
+          } else if (action === "pick-level") {
+            uiState.selectedLevelDraft = btn.getAttribute("data-level") || "A0";
+            render();
+          } else if (action === "pick-goal") {
+            uiState.dailyGoalDraft = Number(btn.getAttribute("data-goal")) || 10;
+            render();
+          } else if (action === "finish-onboarding") {
+            completeOnboarding();
+          } else if (action === "switch-tab") {
+            uiState.activeTab = btn.getAttribute("data-tab") || "home";
+            render();
+          } else if (action === "open-lesson") {
+            openLesson(btn.getAttribute("data-lesson-id"));
+          } else if (action === "exit-lesson") {
+            uiState.activeLessonId = null;
+            uiState.lessonPhase = "intro";
+            render();
+          } else if (action === "start-exercises") {
+            uiState.lessonPhase = "playing";
+            uiState.exerciseIndex = 0;
+            resetExerciseDrafts();
+            render();
+          } else if (action === "speak") {
+            speakText(btn.getAttribute("data-text") || "", false);
+          } else if (action === "speak-slow") {
+            speakText(btn.getAttribute("data-text") || "", true);
+          } else if (action === "pick-option") {
+            uiState.selectedOption = btn.getAttribute("data-opt");
+            render();
+          } else if (action === "add-chip") {
+            uiState.builtChips.push(btn.getAttribute("data-chip-val") || "");
+            render();
+          } else if (action === "remove-chip") {
+            const idx = Number(btn.getAttribute("data-chip-idx"));
+            uiState.builtChips.splice(idx, 1);
+            render();
+          } else if (action === "match-left") {
+            uiState.selectedLeftMatch = btn.getAttribute("data-en");
+            render();
+          } else if (action === "match-right") {
+            const en = btn.getAttribute("data-en");
+            if (uiState.selectedLeftMatch && uiState.selectedLeftMatch === en) {
+              if (!uiState.matchedEnglish.includes(en)) {
+                uiState.matchedEnglish.push(en);
+              }
+              uiState.selectedLeftMatch = null;
+              render();
+            }
+          } else if (action === "start-speech") {
+            const phrase = btn.getAttribute("data-phrase") || "hello";
+            const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!Rec) {
+              uiState.audioNotice = "تشخیص گفتار زنده در این محیط در دسترس نیست؛ می‌توانید از گزینه جایگزین استفاده کنید.";
+              render();
+              return;
+            }
+            try {
+              const rec = new Rec();
+              rec.lang = "en-US";
+              rec.onresult = (e) => {
+                uiState.spokenText = e.results?.[0]?.[0]?.transcript || phrase;
+                uiState.audioNotice = "";
+                render();
+              };
+              rec.onerror = () => {
+                uiState.audioNotice = "صدا دریافت نشد؛ دوباره تلاش کنید یا گزینه جایگزین را بزنید.";
+                render();
+              };
+              rec.start();
+            } catch (e) {
+              uiState.audioNotice = "دسترسی به میکروفون در این محیط امکان‌پذیر نیست.";
+              render();
+            }
+          } else if (action === "skip-speech") {
+            uiState.spokenText = btn.getAttribute("data-phrase") || "practice";
+            uiState.audioNotice = "";
+            render();
+          } else if (action === "check-answer") {
+            const lesson = ALL_LESSONS.find((l) => l.id === uiState.activeLessonId);
+            const ex = lesson?.exercises[uiState.exerciseIndex];
+            if (!ex) return;
+
+            let ok = false;
+            if (ex.type === "sentence_build" || ex.type === "sentence_order" || ex.type === "translation_build") {
+              ok = uiState.builtChips.join(" ").trim() === ex.correctSentence;
+            } else if (ex.type === "matching") {
+              ok = uiState.matchedEnglish.length === (ex.pairs ? ex.pairs.length : 0);
+            } else if (ex.type === "pronunciation") {
+              ok = Boolean(uiState.spokenText.trim());
+            } else {
+              ok = uiState.selectedOption === ex.correctAnswer;
+            }
+
+            uiState.answerChecked = true;
+            uiState.lastAnswerCorrect = ok;
+            if (ok) {
+              uiState.correctAnswersInLesson += 1;
+            } else {
+              consumeHeart();
+            }
+            render();
+          } else if (action === "next-exercise") {
+            const lesson = ALL_LESSONS.find((l) => l.id === uiState.activeLessonId);
+            if (!lesson) return;
+            if (uiState.exerciseIndex + 1 < lesson.exercises.length) {
+              uiState.exerciseIndex += 1;
+              resetExerciseDrafts();
+            } else {
+              uiState.lessonPhase = "summary";
+            }
+            render();
+          } else if (action === "complete-lesson") {
+            const lesson = ALL_LESSONS.find((l) => l.id === uiState.activeLessonId);
+            if (lesson) {
+              const acc = Number(btn.getAttribute("data-accuracy")) || 100;
+              const corr = Number(btn.getAttribute("data-correct")) || 0;
+              finishLesson(lesson, acc, corr);
+            }
+          } else if (action === "refill-hearts") {
+            refillHeartsByPractice();
+          } else if (action === "review-filter") {
+            uiState.reviewFilter = btn.getAttribute("data-filter") || "all";
+            render();
+          } else if (action === "toggle-fav") {
+            const wId = btn.getAttribute("data-word-id");
+            if (wId && appState.vocabMap[wId]) {
+              appState.vocabMap[wId] = { ...appState.vocabMap[wId], favorite: !appState.vocabMap[wId].favorite };
+              persistState();
+              render();
+            }
+          } else if (action === "review-word-ok") {
+            const wId = btn.getAttribute("data-word-id");
+            if (wId && appState.vocabMap[wId]) {
+              const w = appState.vocabMap[wId];
+              appState.vocabMap[wId] = {
+                ...w,
+                mastery: Math.min(5, (w.mastery || 0) + 1),
+                wrongCount: 0,
+                nextReviewAt: Date.now() + 24 * 3600 * 1000,
+              };
+              appState.totalXp += 5;
+              persistState();
+              showToast("واژه مرور شد (+۵ XP)");
+              render();
+            }
+          } else if (action === "save-nickname") {
+            const input = document.getElementById("nicknameInput");
+            const val = input ? input.value.trim() : "";
+            appState.nickname = val || "زبان‌آموز";
+            persistState();
+            showToast("نام نمایشی ذخیره شد.");
+            render();
+          } else if (action === "copy-backup") {
+            const jsonStr = JSON.stringify(appState, null, 2);
+            let copied = false;
+            try {
+              const ta = document.createElement("textarea");
+              ta.value = jsonStr;
+              ta.setAttribute("readonly", "");
+              ta.style.position = "fixed";
+              ta.style.opacity = "0";
+              document.body.appendChild(ta);
+              ta.select();
+              copied = document.execCommand("copy");
+              document.body.removeChild(ta);
+            } catch (e) {
+              copied = false;
+            }
+            showToast(copied ? "پشتیبان JSON در حافظه کپی شد." : "آماده‌سازی پشتیبان انجام شد.");
+          } else if (action === "open-reset-dialog") {
+            uiState.showResetDialog = true;
+            render();
+          } else if (action === "cancel-reset") {
+            uiState.showResetDialog = false;
+            render();
+          } else if (action === "confirm-reset") {
+            appState = createFreshState();
+            persistState();
+            uiState.showResetDialog = false;
+            uiState.onboardingStep = 1;
+            uiState.activeLessonId = null;
+            uiState.activeTab = "home";
+            showToast("تمام پیشرفت‌ها بازنشانی شد.");
+            render();
+          }
+        });
+
+        root.addEventListener("change", (ev) => {
+          const el = ev.target;
+          if (!el || !el.getAttribute) return;
+          const action = el.getAttribute("data-action");
+          if (action === "toggle-sound") {
+            appState.soundEnabled = Boolean(el.checked);
+            persistState();
+          } else if (action === "toggle-haptics") {
+            appState.hapticsEnabled = Boolean(el.checked);
+            persistState();
+          }
+        });
+      }
+
+      // Periodically recover hearts every minute
+      window.setInterval(() => {
+        if (appState.hearts < 5 && appState.lastHeartLostAt > 0) {
+          const elapsed = Date.now() - appState.lastHeartLostAt;
+          const gained = Math.floor(elapsed / HEART_RECOVERY_MS);
+          if (gained > 0) {
+            appState.hearts = Math.min(5, appState.hearts + gained);
+            appState.lastHeartLostAt = appState.hearts >= 5 ? 0 : appState.lastHeartLostAt + gained * HEART_RECOVERY_MS;
+            persistState();
+            render();
+          }
+        }
+      }, 60000);
+
+      bindEvents();
+      render();
+    })();
+  </script>
+</body>
+</html>
+```
