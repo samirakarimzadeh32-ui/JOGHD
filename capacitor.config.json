@@ -1,0 +1,17 @@
+نام فایل: capacitor.config.json
+مسیر / پوشه: پوشه اصلی پروژه (/)
+{
+  "appId": "ir.joghd.app",
+  "appName": "JOGHD",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}
+
