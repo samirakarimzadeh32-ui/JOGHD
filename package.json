@@ -1,0 +1,27 @@
+نام فایل: package.json
+مسیر / پوشه: پوشه ریشه پروژه (/)
+{
+  "name": "joghd-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "JOGHD (جغد) - Interactive Persian RTL English Learning App wrapped with Capacitor",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "cap:init": "npx cap init JOGHD ir.joghd.app --web-dir=dist",
+    "cap:add:android": "npx cap add android",
+    "cap:sync": "npx cap sync android",
+    "cap:open:android": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/android": "^6.1.2",
+    "vite": "^5.4.10"
+  }
+}
+
